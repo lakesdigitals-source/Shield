@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Customer Experience</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 380px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 26px 20px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #0284c7;
+      background: #f0f9ff;
+      border: 1px solid #e0f2fe;
+      padding: 4px 10px;
+      border-radius: 99px;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 18px; font-weight: 700; color: #0f172a; margin-bottom: 6px; }
+    p { font-size: 13px; color: #64748b; margin-bottom: 18px; }
+    .stars {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .star {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      font-size: 26px;
+      color: #cbd5e1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.1s ease;
+    }
+    .star.active { color: #f59e0b; border-color: #fde68a; background: #fffbeb; }
+    .hint { font-size: 11px; color: #94a3b8; }
+
+    .intercept {
+      display: none;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #f1f5f9;
+      text-align: left;
+    }
+    .intercept.open { display: block; }
+    .intercept-title { font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 3px; }
+    .intercept-sub { font-size: 11px; color: #64748b; margin-bottom: 8px; }
+    textarea, input {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 12px;
+      font-family: inherit;
+      margin-bottom: 8px;
+      outline: none;
+    }
+    textarea:focus, input:focus { border-color: #0284c7; }
+    .btn-submit {
+      width: 100%;
+      background: #0f172a;
+      color: #fff;
+      border: none;
+      padding: 11px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .redirecting {
+      display: none;
+      margin-top: 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #059669;
+      background: #ecfdf5;
+      padding: 8px;
+      border-radius: 8px;
+    }
+    .redirecting.open { display: block; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">Official Feedback</div>
+    <h1 id="uiBizName">Business Review</h1>
+    <p>How was your visit with us today?</p>
+
+    <div class="stars">
+      <div class="star" data-v="1">★</div>
+      <div class="star" data-v="2">★</div>
+      <div class="star" data-v="3">★</div>
+      <div class="star" data-v="4">★</div>
+      <div class="star" data-v="5">★</div>
+    </div>
+    <div class="hint">Tap a star to rate</div>
+
+    <div class="redirecting" id="uiRedirect">Opening Google 5-Star Review Box...</div>
+
+    <div class="intercept" id="uiIntercept">
+      <div class="intercept-title">We want to make this right</div>
+      <div class="intercept-sub">Send your complaint privately to management so we can resolve it immediately:</div>
+      <input type="text" id="custName" placeholder="Your name (optional)" />
+      <textarea id="custMsg" rows="3" placeholder="Tell management what went wrong..."></textarea>
+      <button class="btn-submit" id="btnSendPrivate">Send Privately to Management</button>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const BIZ_NAME = params.get("name") || "Our Practice";
+    const PLACE_ID = params.get("pid") || "";
+    const WA_NUMBER = params.get("wa") || "2348000000000";
+
+    document.getElementById("uiBizName").textContent = BIZ_NAME;
+
+    const stars = Array.from(document.querySelectorAll(".star"));
+    const intercept = document.getElementById("uiIntercept");
+    const redirect = document.getElementById("uiRedirect");
+    let selectedRating = 0;
+
+    stars.forEach(s => {
+      s.addEventListener("click", () => {
+        selectedRating = Number(s.getAttribute("data-v"));
+        stars.forEach((el, idx) => el.classList.toggle("active", idx < selectedRating));
+
+        if (selectedRating >= 4) {
+          intercept.classList.remove("open");
+          redirect.classList.add("open");
+          const targetUrl = PLACE_ID
+            ? `https://search.google.com/local/writereview?placeid=${encodeURIComponent(PLACE_ID)}`
+            : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(BIZ_NAME)}`;
+          setTimeout(() => { window.location.href = targetUrl; }, 600);
+        } else {
+          redirect.classList.remove("open");
+          intercept.classList.add("open");
+        }
+      });
+    });
+
+    document.getElementById("btnSendPrivate").addEventListener("click", () => {
+      const name = document.getElementById("custName").value.trim() || "A Patient";
+      const msg = document.getElementById("custMsg").value.trim() || "No complaint details provided.";
+      const waText = `*Private ${selectedRating}-Star Feedback for ${BIZ_NAME}*\nFrom: ${name}\nComplaint: ${msg}`;
+      window.location.href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(waText)}`;
+    });
+  </script>
+</body>
+</html>
